@@ -113,7 +113,7 @@ extension (hints: Hints) {
       case HintSegment.Owner => "HintSegment.owner"
 
     hints.map { case (shapeId, node) =>
-      s"|> Schema.addJsonHint.unsafe $segmentStr ${shapeId.renderLiteral} ${node.renderLiteral}"
+      s"|> addJsonHint.unsafe $segmentStr ${shapeId.renderLiteral} ${node.renderLiteral}"
     }
   }
 }
