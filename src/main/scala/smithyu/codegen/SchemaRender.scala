@@ -56,7 +56,7 @@ extension (number: Number) {
 
   def renderInteger = {
     val int = number.longValue()
-    if (int >= 0) s"+$int" else s"-$int"
+    if (int >= 0) s"+$int" else s"$int"
   }
 
   def renderFloat = {
@@ -113,7 +113,7 @@ extension (hints: Hints) {
       case HintSegment.Owner => "HintSegment.owner"
 
     hints.map { case (shapeId, node) =>
-      s"|> addJsonHint.unsafe $segmentStr ${shapeId.renderLiteral} ${node.renderLiteral}"
+      s"|> Schema.addJsonHint.unsafe $segmentStr ${shapeId.renderLiteral} ${node.renderLiteral}"
     }
   }
 }
@@ -272,7 +272,7 @@ def renderDefinition(definition: Definition) = definition match
             members.map { member =>
               val modifier = member.renderDefault match
                 case Some(value) => s"(Default $value)"
-                case None        => "Required"
+                case None        => "FieldModifier.Required"
               s"""${member.name} = ProductSchematic.field ${member.name}Schema "${member.originalName}" ${shapeId.renderType}.${member.name} $modifier"""
             },
             s"ProductSchematic.absorb do ${shapeId.renderType}.${shapeId.constructor} ${members
@@ -344,9 +344,8 @@ def renderDefinition(definition: Definition) = definition match
       case EnumType.ETString =>
         Lines(values.map { case (name, value) => (s"${shapeId.renderType}.$name -> \"$value\"") })
       case EnumType.ETInt    =>
-        def signed(int: Int) = if (int >= 0) s"+$int" else s"-$int"
         Lines(values.map {
-          case (name, value) => (s"${shapeId.renderType}.$name -> ${signed(value)}")
+          case (name, value) => (s"${shapeId.renderType}.$name -> ${value.renderInteger}")
         })
 
     Lines(

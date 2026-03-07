@@ -14,9 +14,10 @@ case class Member(
 ) {
   def named(str: String): NamedMember = {
     val amended = str.uncap match
-      case "type" => "_type"
-      case "do"   => "_do"
-      case other  => other
+      case "type"   => "_type"
+      case "do"     => "_do"
+      case "unique" => "_unique"
+      case other    => other
 
     NamedMember(
       amended,
