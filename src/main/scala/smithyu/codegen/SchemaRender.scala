@@ -131,7 +131,9 @@ extension (member: NamedMember) {
       // Taking care of the recursion
       if (member.rootIndexes.isEmpty)
       then s"${member.target.renderType}.schema"
-      else s"(${member.target.renderType}.schemaY ${member.rootIndexes.map("y" + _).mkString(" ")})",
+      else if member.ownedByRoot && !member.recursesToSelf then
+        s"(${member.target.renderType}.schemaY ${member.rootIndexes.map("y" + _).mkString(" ")})"
+      else s"${member.rootIndexes.map("y" + _).mkString(" ")}",
       Lines.indent(
         member.hints.render(HintSegment.Ref),
         if (member.targetType.isOption)
@@ -167,7 +169,8 @@ def renderOperation(service: ShapeId, operation: DOperation): Lines = {
       Type.TRef(id),
       List.empty,
       List.empty,
-      List.empty
+      List.empty,
+      errorShapeId
     )
   )
   val errorUnion   = DSum(errorShapeId, List.empty, List.empty, errorMembers)

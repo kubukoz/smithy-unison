@@ -10,7 +10,8 @@ case class Member(
     targetType: Type,
     hints: Hints,
     recursiveRoots: List[ShapeId],
-    rootIndexes: List[Int]
+    rootIndexes: List[Int],
+    owner: ShapeId
 ) {
   def named(str: String): NamedMember = {
     val amended = str.uncap match
@@ -26,7 +27,8 @@ case class Member(
       targetType,
       hints,
       recursiveRoots,
-      rootIndexes
+      rootIndexes,
+      owner
     )
   }
 }
@@ -38,8 +40,12 @@ case class NamedMember(
     targetType: Type,
     hints: Hints,
     recursiveRoots: List[ShapeId],
-    rootIndexes: List[Int]
-)
+    rootIndexes: List[Int],
+    owner: ShapeId
+) {
+  def ownedByRoot: Boolean = recursiveRoots == List(owner)
+  def recursesToSelf       = owner == target
+}
 
 case class DOperation(
     shapeId: ShapeId,

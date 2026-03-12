@@ -99,7 +99,9 @@ class SmithyToIR(model: Model) {
         .asScala
         .find(isStreaming)
         .map(m => (m.getTarget(), hints(m)))
-        .map { case (target, hints) => Member(target, types(target), hints, List.empty, List.empty) }
+        .map { case (target, hints) =>
+          Member(target, types(target), hints, List.empty, List.empty, shapeId)
+        }
 
     private def hints(shape: Shape): Hints                  =
       shape
@@ -119,9 +121,18 @@ class SmithyToIR(model: Model) {
       val memberHints = hints(m)
       val targetType  = types(m.getId())
       val memberRoots = recursiveRoots(targetId)
-      val ownerRoots  = recursiveRoots(m.getContainer())
+      val owner       = m.getContainer()
+      val ownerRoots  = recursiveRoots(owner)
       val rootIndexes = memberRoots.map(r => ownerRoots.indexOf(r)).filter(_ >= 0)
-      Member(targetId, targetType, memberHints, memberRoots, rootIndexes)
+
+      Member(
+        target = targetId,
+        targetType = targetType,
+        hints = memberHints,
+        recursiveRoots = memberRoots,
+        rootIndexes = rootIndexes,
+        owner = owner
+      )
     }
 
     override def blobShape(shape: BlobShape): Option[Definition]             = primitive(shape)
@@ -199,8 +210,8 @@ class SmithyToIR(model: Model) {
             val inputType      = types(inputShapeId)
             val outputShapeId  = operation.getOutputShape()
             val outputType     = types(outputShapeId)
-            val input          = Member(inputShapeId, inputType, List.empty, List.empty, List.empty)
-            val output         = Member(outputShapeId, outputType, List.empty, List.empty, List.empty)
+            val input          = Member(inputShapeId, inputType, List.empty, List.empty, List.empty, shape.getId())
+            val output         = Member(outputShapeId, outputType, List.empty, List.empty, List.empty, shape.getId())
             val streamedInput  = streamedMember(inputShapeId)
             val streamedOutput = streamedMember(outputShapeId)
             DOperation(operation.getId, hints(operation), input, allErrors, output, streamedInput, streamedOutput)

@@ -24,3 +24,8 @@ crossVersion := CrossVersion.disabled
 libraryDependencies ++= Seq(
   "software.amazon.smithy" % "smithy-build" % "1.61.0"
 )
+
+libraryDependencies ++= Seq(
+  "org.typelevel" %% "weaver-cats" % "0.11.3" % Test,
+  "com.lihaoyi"   %% "os-lib"      % "0.11.8" % Test
+)
