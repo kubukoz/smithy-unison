@@ -123,15 +123,17 @@ class SmithyToIR(model: Model) {
       val memberRoots = recursiveRoots(targetId)
       val owner       = m.getContainer()
       val ownerRoots  = recursiveRoots(owner)
-      val rootIndexes = memberRoots.map(r => ownerRoots.indexOf(r)).filter(_ >= 0)
+      val rootShapes  = memberRoots.intersect(ownerRoots)
 
       Member(
         target = targetId,
         targetType = targetType,
         hints = memberHints,
         recursiveRoots = memberRoots,
-        rootIndexes = rootIndexes,
-        owner = owner
+        rootShapes = rootShapes,
+        owner = owner,
+        // TODO: unhack
+        position = model.expectShape(owner).members().asScala.toList.indexWhere(_.getMemberName() == m.getMemberName())
       )
     }
 
@@ -225,6 +227,9 @@ class SmithyToIR(model: Model) {
     override def operationShape(shape: OperationShape): Option[Definition] = None
 
   }
+
+  object DefinitionVisitor:
+    ???
 
   // scalafmt: {maxColumn = 120}
   class TypeVisitor() extends ShapeVisitor[Option[Type]] {

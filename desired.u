@@ -1,0 +1,87 @@
+type test.RecFirst = End | Self test.RecFirst | Rec test.RecSecond
+test.RecFirst.schema = schemas.Schema.cyclic test.RecFirst.schemaSelf
+test.RecFirst.schemaSelf selfRec = test.RecFirst.schemaFull selfRec (test.RecSecond.schemaWithFirst selfRec)
+test.RecFirst.schemaWithSecond secondRec = test.RecFirst.schemaFull test.RecFirst.schema secondRec
+test.RecFirst.schemaFull test_recFirstRec test_recSecondRec =
+  endSchema =
+    smithy.api.Unit.schema
+  selfSchema =
+    test_recFirstRec
+  recSchema =
+    test_recSecondRec
+  schemas.Schema.sum
+    do
+      end = SumSchematic.alt endSchema "end" do End
+      self = SumSchematic.alt selfSchema "self" Self
+      rec = SumSchematic.alt recSchema "rec" Rec
+      SumSchematic.absorb cases
+        test.RecFirst.End -> end()
+        test.RecFirst.Self value -> self value
+        test.RecFirst.Rec value -> rec value
+    |> withFullName "test" "RecFirst"
+
+type test.RecLast = End | Rec test.RecFirst | Rec2 test.RecSecond | Self test.RecLast | Again test.RecFirst | SelfAgain test.RecLast
+test.RecLast.schema = schemas.Schema.cyclic test.RecLast.schemaSelf
+test.RecLast.schemaSelf selfRec = test.RecLast.schemaFull test.RecFirst.schema test.RecSecond.schema selfRec
+test.RecLast.schemaWithSecond test_recSecondRec = test.RecLast.schemaFull test.RecFirst.schema test_recSecondRec test.RecLast.schema
+test.RecLast.schemaFull test_recFirstRec test_recSecondRec test_recLastRec =
+  endSchema =
+    smithy.api.Unit.schema
+  recSchema =
+    test_recFirstRec
+  rec2Schema =
+    test_recSecondRec
+  selfSchema =
+    test_recLastRec
+  againSchema =
+    test_recFirstRec
+  selfAgainSchema =
+    test_recLastRec
+  schemas.Schema.sum
+    do
+      end = SumSchematic.alt endSchema "end" do End
+      rec = SumSchematic.alt recSchema "rec" Rec
+      rec2 = SumSchematic.alt rec2Schema "rec2" Rec2
+      self = SumSchematic.alt selfSchema "self" Self
+      again = SumSchematic.alt againSchema "again" Again
+      selfAgain = SumSchematic.alt selfAgainSchema "selfAgain" SelfAgain
+      SumSchematic.absorb cases
+        test.RecLast.End -> end()
+        test.RecLast.Rec value -> rec value
+        test.RecLast.Rec2 value -> rec2 value
+        test.RecLast.Self value -> self value
+        test.RecLast.Again value -> again value
+        test.RecLast.SelfAgain value -> selfAgain value
+    |> withFullName "test" "RecLast"
+
+type test.RecSecond = End | Self test.RecSecond | Rec test.RecFirst | Last test.RecLast
+test.RecSecond.schema = schemas.Schema.cyclic test.RecSecond.schemaSelf
+test.RecSecond.schemaSelf selfRec = test.RecSecond.schemaFull selfRec (test.RecFirst.schemaWithSecond selfRec) (test.RecLast.schemaWithSecond selfRec)
+test.RecSecond.schemaWithFirst firstRec = test.RecSecond.schemaFull test.RecSecond.schema firstRec test.RecLast.schema
+test.RecSecond.schemaFull test_recSecondRec test_recFirstRec test_recLastRec =
+  endSchema =
+    smithy.api.Unit.schema
+  selfSchema =
+    test_recSecondRec
+  recSchema =
+    test_recFirstRec
+  lastSchema =
+    test_recLastRec
+
+  schemas.Schema.sum
+    do
+      end = SumSchematic.alt endSchema "end" do End
+      self = SumSchematic.alt selfSchema "self" Self
+      rec = SumSchematic.alt recSchema "rec" Rec
+      last = SumSchematic.alt lastSchema "last" Last
+      SumSchematic.absorb cases
+        test.RecSecond.End -> end()
+        test.RecSecond.Self value -> self value
+        test.RecSecond.Rec value -> rec value
+        test.RecSecond.Last value -> last value
+    |> withFullName "test" "RecSecond"
+
+-- tests
+>compileFull jsonWriterCompiler RecFirst.schema |> ignore
+>compileFull jsonWriterCompiler RecSecond.schema |> ignore
+>compileFull jsonWriterCompiler RecLast.schema |> ignore

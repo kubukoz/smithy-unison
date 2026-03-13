@@ -14,6 +14,7 @@ def quoted(str: String) =
   StringBuilder().append(quote).append(str).append(quote).result()
 
 extension (shapeId: ShapeId) {
+  def renderRefName                                   = shapeId.getNamespace().split("\\.").appended(shapeId.getName()).map(_.uncap).mkString("_")
   def render: String                                  = shapeId.getNamespace() + "." + shapeId.getName()
   def constructor                                     = shapeId.getName().capitalize
   def renderType                                      = shapeId.getNamespace() + "." + shapeId.getName().capitalize
@@ -23,16 +24,19 @@ extension (shapeId: ShapeId) {
     s"|> withFullName ${quoted(shapeId.getNamespace())} ${quoted(shapeId.getName())}"
   def schemaDef(recursiveRoots: List[ShapeId]): Lines = Lines(
     if (recursiveRoots.isEmpty)
-    then s"${shapeId.renderType}.schema = "
-    else
+    then s"${shapeId.renderType}.schema ="
+    else {
+      println(s"${shapeId} recursiveRoots: ${recursiveRoots}")
       Lines(
-        if (recursiveRoots == List(shapeId))
-        then s"${shapeId.renderType}.schema = schemas.Schema.cyclic ${shapeId.renderType}.schemaY"
-        else
+        if (recursiveRoots.contains(shapeId))
+        then {
+          s"${shapeId.renderType}.schema = schemas.Schema.cyclic ${shapeId.renderType}.schemaY"
+        } else
           s"${shapeId.renderType}.schema = ${shapeId.renderType}.schemaY ${recursiveRoots.map(_.renderType + ".schema").mkString(" ")}"
         ,
-        s"${shapeId.renderType}.schemaY ${(0 until recursiveRoots.size).map("y" + _).mkString(" ")} = "
+        s"${shapeId.renderType}.schemaY ${recursiveRoots.map(_.renderRefName + "Rec").mkString(" ")} ="
       )
+    }
   )
 }
 
@@ -126,14 +130,14 @@ extension (member: NamedMember) {
     else s"${member.name.capitalize} ${member.targetType.renderP}"
 
   def renderSchema: Lines = Lines(
-    s"${member.name}Schema = ",
+    s"${member.name}Schema =",
     Lines.indent(
       // Taking care of the recursion
-      if (member.rootIndexes.isEmpty)
+      if (member.rootShapes.isEmpty)
       then s"${member.target.renderType}.schema"
       else if member.ownedByRoot && !member.recursesToSelf then
-        s"(${member.target.renderType}.schemaY ${member.rootIndexes.map("y" + _).mkString(" ")})"
-      else s"${member.rootIndexes.map("y" + _).mkString(" ")}",
+        s"(${member.target.renderType}.schemaY ${member.rootShapes.map(shp => shp.renderRefName + "Rec").mkString(" ")})"
+      else s"${member.rootShapes.map(shp => shp.renderRefName + "Rec").mkString(" ")}",
       Lines.indent(
         member.hints.render(HintSegment.Ref),
         if (member.targetType.isOption)
@@ -177,7 +181,7 @@ def renderOperation(service: ShapeId, operation: DOperation): Lines = {
   Lines(
     if (errorMembers.isEmpty) then Lines.empty else renderDefinition(errorUnion),
     Lines.newline,
-    serviceOperationShapeId.renderType + ".schema = ",
+    serviceOperationShapeId.renderType + ".schema =",
     Lines.indent(
       operation.streamedInput.map(_.named("streamedInput").renderSchema),
       operation.streamedOutput.map(_.named("streamedOutput").renderSchema),
@@ -220,7 +224,7 @@ def renderDefinition(definition: Definition) = definition match
       case PrimitiveType.PUnit       => "schemas.Schema.unit"
 
     Lines(
-      shapeId.renderType + ".schema = ",
+      shapeId.renderType + ".schema =",
       Lines.indent(
         primSchema,
         Lines.indent(
@@ -353,7 +357,7 @@ def renderDefinition(definition: Definition) = definition match
 
     Lines(
       s"type ${shapeId.renderType} = ${values.map(_._1).mkString(" | ")}",
-      shapeId.renderType + ".schema = ",
+      shapeId.renderType + ".schema =",
       Lines.indent(
         enumType match {
           case EnumType.ETString =>

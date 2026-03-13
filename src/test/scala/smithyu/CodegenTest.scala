@@ -85,6 +85,45 @@ object CodegenTest extends SimpleIOSuite {
        |""".stripMargin
   )
 
+  ucmTest("Double-mutually-recursive union can be compiled")(
+    """|union RecFirst {
+       |  end: Unit
+       |  self: RecFirst
+       |  rec: RecSecond
+       |}
+       |
+       |union RecSecond {
+       |  end: Unit
+       |  self: RecSecond
+       |  rec: RecFirst
+       |}
+       |""".stripMargin
+  )
+
+  ucmTest("Mutually-recursive union triangle can be compiled".only)(
+    """|union RecFirst {
+       |  end: Unit
+       |  rec: RecSecond
+       |  rec2: RecLast
+       |}
+       |
+       |union RecSecond {
+       |  end: Unit
+       |  rec: RecFirst
+       |  rec2: RecLast
+       |}
+       |
+       |union RecLast {
+       |  end: Unit
+       |  rec: RecFirst
+       |  rec2: RecSecond
+       |  self: RecLast
+       |  again: RecFirst
+       |  selfAgain: RecLast
+       |}
+       |""".stripMargin
+  )
+
   case class TestContext(discoveredShapes: List[ShapeId])
 
   val ctx: TestContext ?=> TestContext = summon
@@ -133,8 +172,12 @@ object CodegenTest extends SimpleIOSuite {
       val generatedCode = manifest.expectFileString("generated.u")
 
       given TestContext = TestContext(
-        discoveredShapes =
-          model.getShapeIds().asScala.toList.filter(_.getNamespace == "test")
+        discoveredShapes = model
+          .getShapeIds()
+          .asScala
+          .toList
+          .filter(_.getNamespace == "test")
+          .filterNot(_.hasMember())
       )
 
       // Write UCM transcript that loads and typechecks the generated code
@@ -154,8 +197,6 @@ object CodegenTest extends SimpleIOSuite {
             @```
             @""".stripMargin('@')
 
-      println(generatedCode)
-
       val transcriptFile =
         os.temp(prefix = "smithy-unison-test-transcript-", suffix = ".md")
 
@@ -163,6 +204,8 @@ object CodegenTest extends SimpleIOSuite {
 
       val codebasePath =
         tempCodebase(os.pwd / "src/test/resources/codebase")
+
+      os.write.over(os.pwd / "scratch.u", generatedCode)
 
       IO.interruptibleMany {
         os.proc(

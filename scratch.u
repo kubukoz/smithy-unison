@@ -1,0 +1,71 @@
+type test.RecFirst = End | Rec test.RecSecond | Rec2 test.RecLast
+test.RecFirst.schema = schemas.Schema.cyclic test.RecFirst.schemaY
+test.RecFirst.schemaY test_recFirstRec =
+  endSchema =
+    smithy.api.Unit.schema
+  recSchema =
+    test_recFirstRec
+  rec2Schema =
+    test_recFirstRec
+  schemas.Schema.sum
+    do
+      end = SumSchematic.alt endSchema "end" do End
+      rec = SumSchematic.alt recSchema "rec" Rec
+      rec2 = SumSchematic.alt rec2Schema "rec2" Rec2
+      SumSchematic.absorb cases
+        test.RecFirst.End -> end()
+        test.RecFirst.Rec value -> rec value
+        test.RecFirst.Rec2 value -> rec2 value
+    |> withFullName "test" "RecFirst"
+
+type test.RecLast = End | Rec test.RecFirst | Rec2 test.RecSecond | Self test.RecLast | Again test.RecFirst | SelfAgain test.RecLast
+test.RecLast.schema = schemas.Schema.cyclic test.RecLast.schemaY
+test.RecLast.schemaY test_recFirstRec test_recLastRec =
+  endSchema =
+    smithy.api.Unit.schema
+  recSchema =
+    test_recFirstRec
+  rec2Schema =
+    test_recFirstRec test_recLastRec
+  selfSchema =
+    test_recFirstRec test_recLastRec
+  againSchema =
+    test_recFirstRec
+  selfAgainSchema =
+    test_recFirstRec test_recLastRec
+  schemas.Schema.sum
+    do
+      end = SumSchematic.alt endSchema "end" do End
+      rec = SumSchematic.alt recSchema "rec" Rec
+      rec2 = SumSchematic.alt rec2Schema "rec2" Rec2
+      self = SumSchematic.alt selfSchema "self" Self
+      again = SumSchematic.alt againSchema "again" Again
+      selfAgain = SumSchematic.alt selfAgainSchema "selfAgain" SelfAgain
+      SumSchematic.absorb cases
+        test.RecLast.End -> end()
+        test.RecLast.Rec value -> rec value
+        test.RecLast.Rec2 value -> rec2 value
+        test.RecLast.Self value -> self value
+        test.RecLast.Again value -> again value
+        test.RecLast.SelfAgain value -> selfAgain value
+    |> withFullName "test" "RecLast"
+
+type test.RecSecond = End | Rec test.RecFirst | Rec2 test.RecLast
+test.RecSecond.schema = test.RecSecond.schemaY test.RecFirst.schema test.RecLast.schema
+test.RecSecond.schemaY test_recFirstRec test_recLastRec =
+  endSchema =
+    smithy.api.Unit.schema
+  recSchema =
+    test_recFirstRec
+  rec2Schema =
+    test_recFirstRec test_recLastRec
+  schemas.Schema.sum
+    do
+      end = SumSchematic.alt endSchema "end" do End
+      rec = SumSchematic.alt recSchema "rec" Rec
+      rec2 = SumSchematic.alt rec2Schema "rec2" Rec2
+      SumSchematic.absorb cases
+        test.RecSecond.End -> end()
+        test.RecSecond.Rec value -> rec value
+        test.RecSecond.Rec2 value -> rec2 value
+    |> withFullName "test" "RecSecond"
