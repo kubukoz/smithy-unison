@@ -18,6 +18,7 @@ case class Member(
       case "type"   => "_type"
       case "do"     => "_do"
       case "unique" => "_unique"
+      case "schema" => "_schema"
       case other    => other
 
     NamedMember(
